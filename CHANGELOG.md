@@ -24,6 +24,7 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 - `harmattan`, `serve`, `demo` and the practice server open with the logo in a terminal. The container's log starts with it too, as plain text. The log of `harmattan live` is the same as before.
 
 ### Fixed
+- A table with a patient or vaccine heading that Harmattan cannot read now stops a folder check instead of being left out. Date-format, sex and NIN details in brackets are ignored; other parenthetical text stays distinct, and vaccine dose numbers remain meaningful.
 - Files from two clinics that both have a `Patient/1` no longer mix up their children. A right dose could be rejected, and a dose dated before birth could be let through.
 - A patient summary inside a search result is no longer accepted without the Nigerian rules having read it. It is now "not checked".
 - A copy made with `go install` shows the release it came from, such as 1.1.0. It showed 1.1.0-dev, and `harmattan update` refused to update it.

@@ -116,6 +116,14 @@ func heading(s string) string {
 	if len(s) > maxHeading {
 		return ""
 	}
+	if h := headingName(s); h != "" {
+		return h
+	}
+	s = withoutHeadingDetails(s)
+	return headingName(s)
+}
+
+func headingName(s string) string {
 	n, known := plain(s), byHeading()
 	for _, start := range []string{"", "childs", "child", "patients", "patient"} {
 		if rest, ok := strings.CutPrefix(n, start); ok && known[rest] != "" {
@@ -127,6 +135,36 @@ func heading(s string) string {
 		return "=" + code // a column for one vaccine, holding the day it was given
 	}
 	return ""
+}
+
+func withoutHeadingDetails(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); {
+		if s[i] == '(' {
+			if end := strings.IndexByte(s[i+1:], ')'); end >= 0 {
+				close := i + end + 1
+				if detail(plain(s[i+1 : close])) {
+					i = close + 1
+					continue
+				}
+				b.WriteString(s[i : close+1])
+				i = close + 1
+				continue
+			}
+		}
+		b.WriteByte(s[i])
+		i++
+	}
+	return b.String()
+}
+
+func detail(s string) bool {
+	switch s {
+	case "ddmmyyyy", "mmddyyyy", "yyyymmdd", "mf", "fm", "nin":
+		return true
+	default:
+		return false
+	}
 }
 
 var (
@@ -272,13 +310,43 @@ func register(rows []row, file [sha256.Size]byte) (File, error) {
 	if text > maxText {
 		return File{}, errText
 	}
-	at, best, sure := -1, 1, false
+	at, best, sure, registerHeading, priceList := -1, 1, false, false, false
+	headerSeen := false
 	for i, r := range rows[:min(len(rows), headRows)] {
+		item, price, rowRegisterHeading, filled := false, false, false, 0
+		for _, c := range r.cells {
+			if len(c) <= maxHeading && strings.TrimSpace(c) != "" {
+				filled++
+			}
+			switch heading(c) {
+			case "born", "sex", "vaccine", "nin":
+				rowRegisterHeading = true
+			}
+			if len(c) <= maxHeading {
+				switch plain(withoutHeadingDetails(c)) {
+				case "item":
+					item = true
+				case "price":
+					price = true
+				}
+			}
+		}
+		if !headerSeen {
+			registerHeading = rowRegisterHeading
+			priceList = item && price && !rowRegisterHeading
+			headerSeen = rowRegisterHeading || item && price || filled >= 2
+		}
 		if n, most := r.headings(); n > best || n == best && most && !sure {
 			at, best, sure = i, n, most
 		}
 	}
 	if at < 0 {
+		if priceList {
+			return File{}, other("a table with item and price headings")
+		}
+		if registerHeading {
+			return File{}, errors.New("not a register Harmattan can read; name at least two columns it knows")
+		}
 		return File{}, other("a table with no headings Harmattan knows; name the columns, such as First name, Surname, Date of birth, Sex, State and LGA")
 	}
 	wide := len(rows[at].cells)
@@ -407,12 +475,20 @@ func tables(rows []row, at int) (map[int]bool, error) {
 		if _, most := rows[i].headings(); !most {
 			continue
 		}
-		if !slices.EqualFunc(rows[i].cells[:rows[i].width()], rows[at].cells[:rows[at].width()], func(a, b string) bool { return plain(a) == plain(b) }) {
+		if !slices.EqualFunc(rows[i].cells[:rows[i].width()], rows[at].cells[:rows[at].width()], sameHeading) {
 			return nil, two(i)
 		}
 		again[i] = true
 	}
 	return again, nil
+}
+
+func sameHeading(a, b string) bool {
+	ha, hb := heading(a), heading(b)
+	if ha != "" && hb != "" {
+		return ha == hb
+	}
+	return plain(a) == plain(b)
 }
 
 func count(n int, what string) string {

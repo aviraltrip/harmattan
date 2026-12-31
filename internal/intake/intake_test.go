@@ -125,3 +125,35 @@ func TestOtherKindsOfFile(t *testing.T) {
 		t.Error("a file named by itself was skipped without a word")
 	}
 }
+
+func TestUnreadableRegisterStopsFolder(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{
+		"a-good.csv": "Surname,Sex\nObi,F\n",
+		"z-bad.csv":  "Name of Baby,Date of Birth\nAda Obi,01/02/2031\n",
+		"costs.csv":  "item,price\nVaccine,10\n",
+		"stock.csv":  "stock,quantity\nVaccine,20\n",
+	}
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := Paths([]string{dir}); err == nil || !strings.Contains(err.Error(), "z-bad.csv") {
+		t.Fatalf("folder passed with an unreadable register: %v", err)
+	}
+
+	if err := os.Remove(filepath.Join(dir, "z-bad.csv")); err != nil {
+		t.Fatal(err)
+	}
+	delete(files, "z-bad.csv")
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b, err := Paths([]string{dir})
+	if err != nil || len(b.Left) != 2 || !strings.HasSuffix(b.Left[0], "costs.csv") || !strings.HasSuffix(b.Left[1], "stock.csv") {
+		t.Fatalf("price list was not left out: %v, left %v", err, b.Left)
+	}
+}
