@@ -343,11 +343,11 @@ func register(rows []row, file [sha256.Size]byte) (File, error) {
 		}
 	}
 	if at < 0 {
-		if priceList {
-			return File{}, other("a table with item and price headings")
-		}
 		if registerHeading {
 			return File{}, errors.New("not a register Harmattan can read; name at least two columns it knows")
+		}
+		if priceList {
+			return File{}, other("a table with item and price headings")
 		}
 		return File{}, other("a table with no headings Harmattan knows; name the columns, such as First name, Surname, Date of birth, Sex, State and LGA")
 	}
