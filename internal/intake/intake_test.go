@@ -130,7 +130,7 @@ func TestUnreadableRegisterStopsFolder(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
 		"a-good.csv": "Surname,Sex\nObi,F\n",
-		"z-bad.csv":  "Name of Baby,Date of Birth\nAda Obi,01/02/2031\n",
+		"z-bad.csv":  "Invented clinic,Monthly register\nName of Baby,Date of Birth\nAda Obi,01/02/2031\n",
 		"costs.csv":  "item,price\nVaccine,10\n",
 		"stock.csv":  "stock,quantity\nVaccine,20\n",
 	}

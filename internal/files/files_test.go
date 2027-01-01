@@ -358,6 +358,9 @@ func TestUnreadableRegisterCandidateIsNotOther(t *testing.T) {
 	if _, err := Read("register.csv", []byte("stock,quantity\nVaccine,20\n")); !errors.Is(err, ErrOther) {
 		t.Errorf("stock list was not left out: %v", err)
 	}
+	if _, err := Read("register.csv", []byte("Invented clinic,Monthly register\nName of Baby,Date of Birth\nAda Obi,01/02/2031\n")); err == nil || errors.Is(err, ErrOther) {
+		t.Errorf("a title row hid an unreadable register: %v", err)
+	}
 }
 
 // One quote mark left open would hide every row after it inside one cell.

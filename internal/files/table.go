@@ -313,14 +313,16 @@ func register(rows []row, file [sha256.Size]byte) (File, error) {
 	at, best, sure, registerHeading, priceList := -1, 1, false, false, false
 	headerSeen := false
 	for i, r := range rows[:min(len(rows), headRows)] {
-		item, price, rowRegisterHeading, filled := false, false, false, 0
+		item, price, rowVaccineHeading, filled := false, false, false, 0
 		for _, c := range r.cells {
 			if len(c) <= maxHeading && strings.TrimSpace(c) != "" {
 				filled++
 			}
 			switch heading(c) {
-			case "born", "sex", "vaccine", "nin":
-				rowRegisterHeading = true
+			case "born", "sex", "nin":
+				registerHeading = true
+			case "vaccine":
+				rowVaccineHeading = true
 			}
 			if len(c) <= maxHeading {
 				switch plain(withoutHeadingDetails(c)) {
@@ -332,9 +334,9 @@ func register(rows []row, file [sha256.Size]byte) (File, error) {
 			}
 		}
 		if !headerSeen {
-			registerHeading = rowRegisterHeading
-			priceList = item && price && !rowRegisterHeading
-			headerSeen = rowRegisterHeading || item && price || filled >= 2
+			registerHeading = registerHeading || rowVaccineHeading
+			priceList = item && price && !rowVaccineHeading
+			headerSeen = rowVaccineHeading || item && price || filled >= 2
 		}
 		if n, most := r.headings(); n > best || n == best && most && !sure {
 			at, best, sure = i, n, most
